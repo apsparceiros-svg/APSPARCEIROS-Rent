@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APSPARCEIROS Rent — Dashboard Aluguel (Tela Cheia)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+:root{
+  --bg:#070707;
+  --panel:#0f0f0f;
+  --muted:#9e9e9e;
+  --gold:#c9a84b;
+  --card:#121212;
+  --accent:#e6e6e6;
+}
+
+/* ===== Ajustes gerais ===== */
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial;color:var(--accent);margin:0;padding:0}
+html,body{
+  height:100%;
+  width:100%;
+  overflow:hidden;
+  background:linear-gradient(180deg,#040404,#0a0a0a);
+  -webkit-font-smoothing:antialiased;
+  font-size:17px;
+  transform-origin: top left;
+  transform: scale(1.00);
+}
+
+/* ===== Cabeçalho ===== */
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:20px 28px;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+}
+.brand{font-weight:800;color:var(--gold);letter-spacing:0.6px;font-size:20px}
+.header .meta{color:var(--muted);font-size:14px}
+
+/* ===== Container full screen ===== */
+.container{
+  display:flex;
+  height:calc(100vh - 72px);
+  width:100%;
+  gap:28px;
+  padding:28px;
+  overflow:hidden;
+}
+.sidebar{
+  width:22%;
+  min-width:300px;
+  background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));
+  border-radius:12px;
+  padding:18px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+.content{
+  flex:1;
+  background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00));
+  border-radius:12px;
+  padding:22px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+.section-title{font-weight:700;color:var(--gold);margin-bottom:10px}
+.small{font-size:13px;color:var(--muted)}
+
+/* ===== Cartões e inputs ===== */
+.property-card{
+  background:var(--card);
+  padding:14px;
+  border-radius:10px;
+  margin-bottom:14px;
+  display:flex;
+  gap:12px;
+  flex-direction:column;
+  border:1px solid rgba(255,255,255,0.03);
+  cursor:pointer;
+}
+.property-card .info{flex:1;width:100%}
+.kpi{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.kpi .item{
+  background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00));
+  padding:10px;
+  border-radius:8px;
+  min-width:90px;
+  text-align:center
+}
+.kpi .value{font-weight:700;color:var(--gold);margin-top:6px}
+
+.controls label{display:block;font-size:12px;color:var(--muted);margin-top:8px}
+.controls input[type=text],
+.controls input[type=number],
+.property-card input[type=text],
+.property-card input[type=number]{
+    background-color:#1e1e1e;
+    color:#fff;
+    border:1px solid #c9a84b;
+    padding:8px;
+    border-radius:6px;
+    width:100%;
+    margin-bottom:6px;
+}
+.property-card input:focus{outline:2px solid #c9a84b;background-color:#292929}
+
+.button{
+  background:var(--gold);
+  color:#0b0b0b;
+  border:none;
+  padding:10px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:700;
+}
+.button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--accent)}
+
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00));
+  padding:14px;
+  border-radius:10px;
+  margin-bottom:14px;
+  border:1px solid rgba(255,255,255,0.03)
+}
+
+/* ===== Tooltip ===== */
+.tooltip{position:relative;display:inline-block}
+.tooltip .tt{
+  visibility:hidden;
+  width:260px;
+  background:#0c0c0c;
+  color:var(--muted);
+  text-align:left;
+  border-radius:6px;
+  padding:10px;
+  position:absolute;
+  z-index:10;
+  bottom:130%;
+  left:50%;
+  transform:translateX(-50%);
+  opacity:0;
+  transition:opacity .12s;
+}
+.tooltip:hover .tt{visibility:visible;opacity:1}
+
+/* ===== Gráficos maiores ===== */
+#chartPortfolio, #chartFluxo, #chartReceitas, #chartCustos {
+  min-height:360px;
+}
+
+/* ===== Modal de detalhes ===== */
+#detailModal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.modal-inner {
+  width: 94%;
+  max-width: 1200px;
+  max-height: 92vh;
+  background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+  border-radius: 14px;
+  padding: 20px;
+  border:1px solid rgba(255,255,255,0.05);
+  overflow:auto;
+  position: relative;
+}
+.modal-close {
+  position: absolute;
+  right: 16px;
+  top: 14px;
+  background: transparent;
+  border: none;
+  color: var(--gold);
+  font-size: 22px;
+  cursor: pointer;
+}
+.modal-tabs { display:flex; gap:10px; margin-bottom:14px; }
+.tab-btn {
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.04);
+  padding:8px 14px;
+  border-radius:8px;
+  color:var(--accent);
+  cursor:pointer;
+}
+.tab-btn.active { background:var(--gold); color:#0b0b0b; border-color:var(--gold) }
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:12px }
+.stat { background:var(--card); padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.02) }
+
+@media(max-width:1100px){
+  html,body{transform:scale(1);overflow:auto}
+  .container{flex-direction:column;padding:18px;gap:18px;height:auto}
+  .sidebar{width:auto;min-width:unset}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">APSPARCEIROS Rent</div>
+  <div class="meta">Dashboard · Renda · Locação</div>
+</header>
+
+<!-- Login Modal -->
+<div id="loginModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:50">
+  <div style="background:#0b0b0b;padding:28px;border-radius:12px;width:420px;border:1px solid rgba(255,255,255,0.05);box-shadow:0 0 15px rgba(201,168,75,0.4);transition:all 0.3s ease" id="loginBox">
+    <h2 style="margin-top:0;color:var(--gold);text-align:center">Acesso APSPARCEIROS Rent</h2>
+    <p class="small" style="margin-bottom:16px;text-align:center;color:var(--muted)">Digite a senha para acessar o painel</p>
+    <input id="pwd" type="password" placeholder="Senha" style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--accent);transition:border 0.2s, box-shadow 0.2s">
+    <div style="display:flex;gap:8px;margin-top:18px;justify-content:flex-end">
+      <button id="btnLogin" class="button" style="flex:1">Entrar</button>
+    </div>
+    <p class="small" style="margin-top:12px;color:var(--muted);text-align:center">
+      Esqueceu a senha? 
+      <a href="https://wa.me/5512997036301?text=Olá!%20Preciso%20de%20ajuda%20para%20acessar%20o%20painel%20APSPARCEIROS%20Rent."
+         target="_blank" 
+         style="color:var(--gold);text-decoration:none;font-weight:700">
+        Entre em contato!
+      </a>
+    </p>
+  </div>
+</div>
+
+<div class="container" id="app" style="display:none">
+  <aside class="sidebar">
+    <div class="section-title">Propriedades</div>
+    <div id="propertiesList"></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><strong>Configurações</strong><div class="small">parâmetros globais</div></div>
+        <div><button id="btnNew" class="button">+ Novo</button></div>
+      </div>
+      <div class="controls" style="margin-top:10px">
+        <label>Busca</label><input id="search" type="text" placeholder="Pesquisar imóvel...">
+        <label class="small">Mostrar</label>
+        <select id="showIndicators"><option value="all">Todos</option><option value="highYield">Maior Rentabilidade</option><option value="lowVac">Menor Vacância</option></select>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:10px 0">
+
+        <label>Vacância padrão (%)</label>
+        <input id="globalVacancy" type="number" min="0" max="100" step="0.1" value="5">
+
+        <label class="small">Considerar vacância do imóvel se preenchido; senão usar a vacância padrão.</label>
+
+        <label style="margin-top:8px">Período de análise (meses)</label>
+        <input id="analysisMonths" type="number" min="12" step="1" value="60">
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="btnExport" class="button">Exportar JSON</button>
+          <button id="btnReset" class="button ghost">Restaurar</button>
+        </div>
+      </div>
+    </div>
+    <div class="footer small">APSPARCEIROS Rent · Template editável</div>
+  </aside>
+
+  <main class="content">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div style="flex:1">
+        <h2 id="panelTitle">Dashboard Rent</h2>
+        <div class="small">Edite os imóveis e clique em salvar</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="btnDownloadCsv" class="button ghost">Download CSV</button>
+        <button id="btnPublish" class="button">Salvar alterações</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:12px">
+      <section>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Visão Geral do Portfólio</strong><div class="small">Resumo consolidado</div></div>
+            <div style="text-align:right">
+              <div class="small">Investimento total</div>
+              <div style="font-weight:800;color:var(--gold)" id="totalInvestment">R$ 0</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:12px">
+            <div style="flex:1">
+              <div style="height:auto; min-height:120px;">
+                <canvas id="chartPortfolio" style="width:100%;height:auto;"></canvas>
+              </div>
+            </div>
+            <div style="width:220px">
+              <div class="kpi">
+                <div class="item"><div class="small">Rentabilidade bruta (média)</div><div class="value" id="avgGrossYield">--</div></div>
+                <div class="item"><div class="small">Rentabilidade líquida (média)</div><div class="value" id="avgNetYield">--</div></div>
+              </div>
+              <div style="margin-top:10px" class="small">Clique num imóvel no menu lateral para ver detalhes.</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="detailArea" style="display:none"></div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <div class="section-title">Indicadores rápidos</div>
+          <table style="width:100%"><tbody>
+            <tr><td class="small">Rentabilidade bruta</td><td class="small">(Aluguel anual / Valor do imóvel)</td></tr>
+            <tr><td class="small">Rentabilidade líquida</td><td class="small">(Aluguel líquido após custos)</td></tr>
+            <tr><td class="small">Payback</td><td class="small">Anos para recuperar investimento</td></tr>
+            <tr><td class="small">Vacância</td><td class="small">Perda média de receita por desocupação</td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Exemplo de custos</div>
+          <div class="small">IPTU, condomínio e manutenção estimados por imóvel</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- ================= Modal de detalhes ================= -->
+<div id="detailModal">
+  <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header" style="display:flex;flex-direction:column;align-items:center;gap:6px">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h3 id="modalTitle" style="margin:0;color:var(--gold)"></h3>
+          <div class="small" id="modalCity" style="margin-top:4px;color:var(--muted)"></div>
+        </div>
+        <button class="modal-close" id="closeModal" title="Fechar">✕</button>
+      </div>
+      <div style="width:100%;display:flex;justify-content:center;align-items:center;gap:6px">
+        <div class="small">Valor do imóvel</div>
+        <div style="font-weight:800;color:var(--gold)" id="modalValue"></div>
+      </div>
+    </div>
+
+    <div class="modal-tabs" id="modalTabs">
+      <button class="tab-btn active" data-tab="fluxo">Fluxo Líquido</button>
+      <button class="tab-btn" data-tab="receitas">Receitas</button>
+      <button class="tab-btn" data-tab="custos">Custos</button>
+    </div>
+
+    <div class="modal-charts">
+      <div class="canvas-wrap" id="wrapFluxo" style="display:block">
+        <canvas id="chartFluxo" style="width:100%;height:240px;"></canvas>
+      </div>
+      <div class="canvas-wrap" id="wrapReceitas" style="display:none">
+        <canvas id="chartReceitas" style="width:100%;height:240px;"></canvas>
+      </div>
+      <div class="canvas-wrap" id="wrapCustos" style="display:none">
+        <canvas id="chartCustos" style="width:100%;height:240px;"></canvas>
+      </div>
+
+      <div class="stats-grid" id="modalStats" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Dados iniciais =====
+let properties = [
+  {id:1,name:"Apto Centro SP",city:"São Paulo - SP",value:600000, rent:3200, iptu:1200, condo:900, maintenancePct:5, vacancyPct:null},
+  {id:2,name:"Kitnet Vila Madalena",city:"São Paulo - SP",value:280000, rent:1800, iptu:600, condo:300, maintenancePct:7, vacancyPct:6},
+  {id:3,name:"Casa Praia",city:"Ubatuba - SP",value:900000, rent:6500, iptu:2000, condo:0, maintenancePct:6, vacancyPct:4}
+];
+const PASSWORD="Locador";
+const colors=['#c9a84b','#b58f3a','#d9b86b','#8bc34a','#2196f3','#9c27b0','#ff9800','#4caf50'];
+
+// ===== Persistência de configurações =====
+const cfgKey = 'aps_rent_cfg';
+let rentCfg = { globalVacancy:5, analysisMonths:60 };
+
+function loadCfg(){
+  const s = localStorage.getItem(cfgKey);
+  if(s) try { rentCfg = Object.assign(rentCfg, JSON.parse(s)); } catch(e){}
+  document.getElementById('globalVacancy').value = rentCfg.globalVacancy;
+  document.getElementById('analysisMonths').value = rentCfg.analysisMonths;
+}
+
+function saveCfg(){
+  rentCfg.globalVacancy = Number(document.getElementById('globalVacancy').value) || 5;
+  rentCfg.analysisMonths = Math.max(12, Math.floor(Number(document.getElementById('analysisMonths').value) || 60));
+  localStorage.setItem(cfgKey, JSON.stringify(rentCfg));
+  renderSidebar();
+}
+
+// ===== Funções financeiras para locação =====
+// Retorna um objeto com arrays mensais e indicadores
+function computeProperty(p) {
+  const cfg = rentCfg;
+  const months = cfg.analysisMonths;
+  const vacancy = (p.vacancyPct != null && !isNaN(p.vacancyPct)) ? (p.vacancyPct/100) : (cfg.globalVacancy/100);
+  const maintenancePct = (p.maintenancePct || 0)/100;
+
+  // RECEITAS: aluguel recebido (considerando vacância)
+  const receipts = Array.from({length: months}, (_,i) => {
+    // aluguel nominal
+    const gross = p.rent;
+    const received = gross * (1 - vacancy);
+    return received;
+  });
+
+  // CUSTOS MENSAL
+  const iptuMonthly = (p.iptu || 0)/12;
+  const condo = p.condo || 0;
+  const maintenanceMonthly = p.rent * maintenancePct;
+  const otherCosts = 0; // placeholder
+  const costs = Array.from({length: months}, (_,i) => iptuMonthly + condo + maintenanceMonthly + otherCosts);
+
+  // FLUXO LÍQUIDO
+  const net = receipts.map((r,i) => r - (costs[i] || 0));
+  const cumulative = net.reduce((s,v)=>s+v,0);
+  const annualNet = net.slice(0,12).reduce((s,v)=>s+v,0) || (net.reduce((s,v)=>s+v,0)/Math.ceil(months/12));
+  const paybackYears = annualNet > 0 ? (p.value / annualNet) : NaN;
+
+  // Indicadores de yield
+  const annualGross = p.rent * 12 * (1 - vacancy);
+  const grossYield = p.value > 0 ? (annualGross / p.value) * 100 : NaN;
+  const annualNetTotal = net.slice(0,12).reduce((s,v)=>s+v,0);
+  const netYield = p.value > 0 ? (annualNetTotal / p.value) * 100 : NaN;
+
+  return {
+    receipts,
+    costs,
+    net,
+    cumulative,
+    annualGross,
+    grossYield,
+    annualNetTotal,
+    netYield,
+    paybackYears,
+    iptuMonthly,
+    maintenanceMonthly,
+    vacancy,
+    value: p.value
+  };
+}
+
+// ===== Renderização e Gráficos =====
+function renderSidebar(){
+  const el=document.getElementById('propertiesList'); el.innerHTML='';
+  const searchVal=document.getElementById('search').value.toLowerCase();
+  properties.forEach((p,i)=>{
+    if(searchVal && !p.name.toLowerCase().includes(searchVal)) return;
+    const d=computeProperty(p);
+    const div=document.createElement('div'); div.className='property-card';
+    const info=document.createElement('div'); info.className='info';
+
+    info.innerHTML = `
+  <label><strong>Nome</strong></label>
+  <input type="text" value="${p.name.replace(/"/g,'&quot;')}" data-field="name">
+  <label><strong>Cidade</strong></label>
+  <input type="text" value="${p.city.replace(/"/g,'&quot;')}" data-field="city">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+    <div><label>Valor do imóvel (R$)</label><input type="number" value="${p.value}" data-field="value"></div>
+    <div><label>Aluguel mensal (R$)</label><input type="number" value="${p.rent}" data-field="rent"></div>
+    <div><label>IPTU anual (R$)</label><input type="number" value="${p.iptu}" data-field="iptu"></div>
+    <div><label>Condomínio (R$/mês)</label><input type="number" value="${p.condo}" data-field="condo"></div>
+    <div><label>Manutenção (% do aluguel)</label><input type="number" value="${p.maintenancePct}" data-field="maintenancePct"></div>
+    <div><label>Vacância (%)</label><input type="number" value="${p.vacancyPct ?? ''}" data-field="vacancyPct" placeholder="(usar global)"></div>
+  </div>
+  <div class="kpi">
+    <div class="item"><div class="small">Rent. bruta (a.a.)</div><div class="value">${isFinite(d.grossYield)?d.grossYield.toFixed(2)+'%':'--'}</div></div>
+    <div class="item"><div class="small">Rent. líquida (a.a.)</div><div class="value">${isFinite(d.netYield)?d.netYield.toFixed(2)+'%':'--'}</div></div>
+    <div class="item"><div class="small">Payback</div><div class="value">${isFinite(d.paybackYears)?d.paybackYears.toFixed(1)+' anos':'--'}</div></div>
+  </div>
+`;
+
+    // prevent click propagation when editing fields
+    info.querySelectorAll('input').forEach(inp=>{
+      inp.addEventListener('click', e => e.stopPropagation());
+      const handleUpdate = () => {
+        const field = inp.dataset.field;
+        if (['value','rent','iptu','condo','maintenancePct','vacancyPct'].includes(field)) {
+          const val = inp.value === '' ? null : Number(inp.value);
+          properties[i][field] = val;
+        } else {
+          properties[i][field] = inp.value;
+        }
+        renderSidebar();
+        if (document.getElementById('detailModal').style.display === 'flex') openPropertyModal(properties[i].id);
+      };
+      inp.addEventListener('change', handleUpdate);
+      inp.addEventListener('blur', handleUpdate);
+    });
+
+    div.appendChild(info); div.addEventListener('click',()=>openPropertyModal(p.id));
+    el.appendChild(div);
+  });
+  updatePortfolioChart();
+}
+
+let portfolioChart=null;
+function updatePortfolioChart(){
+  const totals=properties.map(p=>p.value);
+  const ctx=document.getElementById('chartPortfolio').getContext('2d');
+  if(portfolioChart) {
+    portfolioChart.data.labels = properties.map(p=>p.name);
+    portfolioChart.data.datasets[0].data = totals;
+    portfolioChart.update();
+    document.getElementById('totalInvestment').innerText=totals.reduce((s,v)=>s+v,0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+    const avgGross=properties.reduce((s,p)=> s + (computeProperty(p).grossYield||0),0)/properties.length;
+    const avgNet=properties.reduce((s,p)=> s + (computeProperty(p).netYield||0),0)/properties.length;
+    document.getElementById('avgGrossYield').innerText=isFinite(avgGross)?avgGross.toFixed(2)+'%':'--';
+    document.getElementById('avgNetYield').innerText=isFinite(avgNet)?avgNet.toFixed(2)+'%':'--';
+    return;
+  }
+  portfolioChart=new Chart(ctx,{type:'doughnut',data:{labels:properties.map(p=>p.name),datasets:[{data:totals,backgroundColor:colors}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#fff'}}}}});
+  document.getElementById('totalInvestment').innerText=totals.reduce((s,v)=>s+v,0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+  const avgGross=properties.reduce((s,p)=> s + (computeProperty(p).grossYield||0),0)/properties.length;
+  const avgNet=properties.reduce((s,p)=> s + (computeProperty(p).netYield||0),0)/properties.length;
+  document.getElementById('avgGrossYield').innerText=isFinite(avgGross)?avgGross.toFixed(2)+'%':'--';
+  document.getElementById('avgNetYield').innerText=isFinite(avgNet)?avgNet.toFixed(2)+'%':'--';
+}
+
+// ===== Modal logic =====
+let modalCharts = { fluxo: null, receitas: null, custos: null };
+function destroyModalCharts(){
+  Object.keys(modalCharts).forEach(k=>{
+    if(modalCharts[k]) { try{ modalCharts[k].destroy(); }catch(e){} modalCharts[k]=null; }
+  });
+}
+
+function openPropertyModal(id){
+  const p = properties.find(x => x.id === id);
+  if(!p) return;
+  const d = computeProperty(p);
+
+  // preencher header do modal
+  document.getElementById('modalTitle').innerText = p.name;
+  document.getElementById('modalCity').innerText = p.city;
+  document.getElementById('modalValue').innerText = d.value.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+
+  // preencher estatísticas
+  document.getElementById('modalStats').innerHTML = `
+    <div class="stat"><div class="small">Rent. bruta (a.a.)</div><div style="font-weight:800;color:var(--gold)">${isFinite(d.grossYield)?d.grossYield.toFixed(2)+'%':'--'}</div></div>
+    <div class="stat"><div class="small">Rent. líquida (a.a.)</div><div style="font-weight:800;color:var(--gold)">${isFinite(d.netYield)?d.netYield.toFixed(2)+'%':'--'}</div></div>
+    <div class="stat"><div class="small">Payback</div><div style="font-weight:800;color:var(--gold)">${isFinite(d.paybackYears)?d.paybackYears.toFixed(1)+' anos':'--'}</div></div>
+    <div class="stat"><div class="small">Vacância</div><div style="font-weight:800;color:var(--gold)">${(d.vacancy*100).toFixed(1)}%</div></div>
+    <div class="stat"><div class="small">IPTU (mês)</div><div style="font-weight:800;color:var(--gold)">${d.iptuMonthly.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}</div></div>
+    <div class="stat"><div class="small">Manutenção (mês)</div><div style="font-weight:800;color:var(--gold)">${d.maintenanceMonthly.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}</div></div>
+    <div class="stat"><div class="small">Aluguel bruto (mês)</div><div style="font-weight:800;color:var(--gold)">${(p.rent).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}</div></div>
+    <div class="stat"><div class="small">Aluguel recebido (mês)</div><div style="font-weight:800;color:var(--gold)">${(p.rent*(1-d.vacancy)).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}</div></div>
+  `;
+
+  // abrir modal
+  document.getElementById('detailModal').style.display = 'flex';
+
+  // destruir gráficos antigos
+  destroyModalCharts();
+
+  // helper para criar gráfico com tooltip acumulado
+  function createModalChart(ctx, datasets){
+    return new Chart(ctx,{
+      type:'line',
+      data:{labels:Array.from({length:d.net.length},(_,i)=>'M'+(i+1)),datasets:datasets},
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        interaction:{mode:'nearest', axis:'x', intersect:false},
+        scales:{x:{ticks:{color:'#fff'}}, y:{ticks:{color:'#fff'}}},
+        plugins:{
+          legend:{labels:{color:'#fff'}},
+          tooltip:{
+            callbacks:{
+              label:function(context){
+                const v = context.raw || 0;
+                const total = context.dataset.data.slice(0, context.dataIndex+1).reduce((s,x)=>s+x,0);
+                return context.dataset.label + ': ' + v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}) 
+                       + ' (Acumulado: ' + total.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}) + ')';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // criar gráficos
+  modalCharts.fluxo = createModalChart(document.getElementById('chartFluxo').getContext('2d'), [
+    {label:'Fluxo Líquido', data:d.net, borderColor:'#c9a84b', backgroundColor:'rgba(201,168,75,0.08)', fill:true, tension:0.3}
+  ]);
+
+  modalCharts.receitas = createModalChart(document.getElementById('chartReceitas').getContext('2d'), [
+    {label:'Aluguel Recebido', data:d.receipts, borderColor:'#4caf50', backgroundColor:'rgba(76,175,80,0.08)', fill:true, tension:0.3}
+  ]);
+
+  const totalCosts = d.costs.map((v,i)=>(v||0));
+  modalCharts.custos = createModalChart(document.getElementById('chartCustos').getContext('2d'), [
+    {label:'Custos Mensais (IPTU+Condo+Manutenção)', data:totalCosts, borderColor:'#f44336', backgroundColor:'rgba(244,67,54,0.06)', fill:true, tension:0.3}
+  ]);
+
+  // aba padrão
+  setActiveTab('fluxo');
+}
+
+document.getElementById('closeModal').addEventListener('click',()=>{
+  document.getElementById('detailModal').style.display='none';
+  destroyModalCharts();
+});
+
+// gerenciamento de abas no modal
+document.querySelectorAll('#modalTabs .tab-btn').forEach(btn=>{
+  btn.addEventListener('click', (e) => {
+    const tab = btn.dataset.tab;
+    setActiveTab(tab);
+  });
+});
+function setActiveTab(tab){
+  document.querySelectorAll('#modalTabs .tab-btn').forEach(b=> b.classList.toggle('active', b.dataset.tab===tab));
+  document.getElementById('wrapFluxo').style.display = (tab==='fluxo') ? 'block' : 'none';
+  document.getElementById('wrapReceitas').style.display = (tab==='receitas') ? 'block' : 'none';
+  document.getElementById('wrapCustos').style.display = (tab==='custos') ? 'block' : 'none';
+  Object.keys(modalCharts).forEach(k=>{ if(modalCharts[k]) try{ modalCharts[k].resize(); modalCharts[k].update(); } catch(e){} });
+}
+
+// ===== Persistência e Eventos =====
+function saveAll(){ localStorage.setItem('aps_properties',JSON.stringify(properties)); saveCfg(); alert('Alterações salvas no navegador (localStorage).'); }
+function exportJson(){const blob=new Blob([JSON.stringify(properties,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='aps_properties_rent.json';a.click();URL.revokeObjectURL(url);}
+function downloadCsv(){const rows=['id,name,city,value,rent,iptu,condo,maintenancePct,vacancyPct'];properties.forEach(p=>rows.push([p.id,p.name,p.city,p.value,p.rent,p.iptu,p.condo,p.maintenancePct,p.vacancyPct].join(',')));const blob=new Blob([rows.join('\n')],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='aps_properties_rent.csv';a.click();URL.revokeObjectURL(url);}
+
+document.getElementById('btnLogin').addEventListener('click', () => {
+  const input = document.getElementById('pwd');
+  const box = document.getElementById('loginBox');
+  if (input.value === PASSWORD) {
+    document.getElementById('loginModal').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    const saved = localStorage.getItem('aps_properties');
+    if (saved) try { properties = JSON.parse(saved); } catch(e){}
+    loadCfg();
+    renderSidebar();
+  } else {
+    // efeito de erro (shake)
+    box.style.transform = 'translateX(-10px)';
+    box.style.borderColor = '#f44336';
+    box.style.boxShadow = '0 0 15px rgba(244,67,54,0.6)';
+    setTimeout(() => { box.style.transform = 'translateX(10px)'; }, 100);
+    setTimeout(() => { box.style.transform = 'translateX(-10px)'; }, 200);
+    setTimeout(() => { box.style.transform = 'translateX(0)'; box.style.borderColor = 'rgba(255,255,255,0.05)'; box.style.boxShadow='0 0 15px rgba(201,168,75,0.4)'; }, 300);
+    input.value = '';
+    input.focus();
+  }
+});
+document.getElementById('pwd').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') document.getElementById('btnLogin').click();
+}); 
+document.getElementById('btnExport').addEventListener('click',exportJson);
+document.getElementById('btnPublish').addEventListener('click',saveAll);
+document.getElementById('btnReset').addEventListener('click',()=>{if(confirm('Restaurar valores iniciais?')){localStorage.removeItem('aps_properties');localStorage.removeItem(cfgKey);location.reload();}});
+
+document.getElementById('btnNew').addEventListener('click',()=>{
+  const id = properties.length ? Math.max(...properties.map(p=>p.id)) + 1 : 1;
+  properties.push({id:id,name:'Novo Imóvel '+id,city:'Cidade',value:300000,rent:1500,iptu:800,condo:300,maintenancePct:5,vacancyPct:null});
+  renderSidebar();
+});
+document.getElementById('btnDownloadCsv').addEventListener('click',downloadCsv);
+
+// salvar cfg ao alterar inputs
+document.getElementById('globalVacancy').addEventListener('change',saveCfg);
+document.getElementById('analysisMonths').addEventListener('change',saveCfg);
+
+window.addEventListener('load',()=>{
+  const saved=localStorage.getItem('aps_properties');
+  if(saved)try{properties=JSON.parse(saved);}catch(e){}
+  loadCfg();
+});
+</script>
+
+</body>
+</html>
